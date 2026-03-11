@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Thí nghiệm Khoa học - Thân cây vận chuyển nước</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Lexend', sans-serif;
+            background-color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .experiment-container {
+            height: 100vh;
+            display: flex;
+        }
+
+        /* KHUNG TRÁI (70%) */
+        .left-frame {
+            width: 70%;
+            position: relative;
+            background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-right: 2px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        .lab-table {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 180px;
+            background: #cbd5e1;
+            border-top: 8px solid #94a3b8;
+        }
+
+        /* Nút Bắt đầu */
+        .btn-start-small {
+            background: #2563eb;
+            color: white;
+            padding: 0.8rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        .btn-start-small:hover {
+            background: #1d4ed8;
+            transform: scale(1.05);
+        }
+
+        /* Cốc thí nghiệm */
+        .beaker {
+            position: absolute;
+            bottom: 80px;
+            width: 110px;
+            height: 140px;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            border-top: 0;
+            border-radius: 0 0 15px 15px;
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(4px);
+            z-index: 20;
+        }
+
+        .liquid {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 65%;
+            border-radius: 0 0 12px 12px;
+        }
+
+        /* Hoa */
+        .flower-group {
+            position: absolute;
+            bottom: 80px;
+            width: 100px;
+            height: 250px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 30;
+            transition: all 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .stem {
+            width: 10px;
+            height: 160px;
+            background: #4ade80;
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Nước màu di chuyển trong thân */
+        .water-particle {
+            position: absolute;
+            width: 4px;
+            height: 12px;
+            border-radius: 2px;
+            left: 3px;
+            opacity: 0;
+        }
+
+        .anim-water .water-particle {
+            animation: flowUp 3s infinite linear;
+        }
+
+        @keyframes flowUp {
+            0% { bottom: -15px; opacity: 0; }
+            30% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { bottom: 100%; opacity: 0; }
+        }
+
+        .petal { transition: fill 5s ease; }
+
+        /* KHUNG PHẢI (30%) */
+        .right-frame {
+            width: 30%;
+            background-color: white;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.02);
+            z-index: 50;
+        }
+
+        .timer-box {
+            background: #f1f5f9;
+            padding: 1.2rem;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+        }
+
+        .conclusion-box {
+            background: #f0fdf4;
+            border: 2px solid #bbf7d0;
+            padding: 1.2rem;
+            border-radius: 15px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease-out;
+        }
+
+        .conclusion-box.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Nút làm lại ở khung thí nghiệm */
+        #btn-reset-left {
+            background: rgba(15, 23, 42, 0.8);
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #btn-reset-left:hover {
+            background: rgba(15, 23, 42, 1);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="experiment-container">
+        <!-- KHU VỰC THÍ NGHIỆM (TRÁI) -->
+        <div class="left-frame" id="lab-space">
+            <!-- Nút làm lại ở khung trái (Góc trên) -->
+            <div id="ui-reset-left" class="absolute top-6 right-6 z-[2000] hidden">
+                <button id="btn-reset-left" onclick="location.reload()">
+                    <span>🔄</span> Làm lại thí nghiệm
+                </button>
+            </div>
+
+            <!-- Lớp phủ bắt đầu -->
+            <div id="ui-start" class="absolute inset-0 flex items-center justify-center z-[1000] bg-white/20 backdrop-blur-sm">
+                <button id="btn-start" class="btn-start-small">
+                    🚀 Bắt đầu thí nghiệm
+                </button>
+            </div>
+
+            <div class="lab-table"></div>
+
+            <!-- Cốc 1 (Nước Đỏ) -->
+            <div id="cup-1" class="beaker" style="left: 25%;">
+                <div class="liquid bg-red-500/80 shadow-[inset_0_-10px_20px_rgba(185,28,28,0.3)]"></div>
+                <div class="absolute -bottom-10 w-full text-center font-bold text-slate-600">CỐC 1</div>
+            </div>
+
+            <!-- Cốc 2 (Nước Xanh) -->
+            <div id="cup-2" class="beaker" style="left: 55%;">
+                <div class="liquid bg-blue-600/80 shadow-[inset_0_-10px_20px_rgba(30,58,138,0.3)]"></div>
+                <div class="absolute -bottom-10 w-full text-center font-bold text-slate-600">CỐC 2</div>
+            </div>
+
+            <!-- Hoa 1 -->
+            <div id="flower-1" class="flower-group" style="left: 5%;">
+                <svg viewBox="0 0 100 100" class="w-28 h-28 mb-[-12px]">
+                    <path class="petal flower-1-petals" d="M50 50 Q30 20 50 10 Q70 20 50 50 Q80 30 90 50 Q80 70 50 50 Q70 80 50 90 Q30 80 50 50 Q20 70 10 50 Q20 30 50 50" fill="white" stroke="#e2e8f0"/>
+                    <circle cx="50" cy="50" r="10" fill="#fde047" />
+                </svg>
+                <div class="stem" id="stem-1">
+                    <div class="water-particle bg-red-400" style="animation-delay: 0s"></div>
+                    <div class="water-particle bg-red-400" style="animation-delay: 1s; left: 5px"></div>
+                    <div class="water-particle bg-red-400" style="animation-delay: 2s; left: 1px"></div>
+                </div>
+            </div>
+
+            <!-- Hoa 2 -->
+            <div id="flower-2" class="flower-group" style="left: 85%;">
+                <svg viewBox="0 0 100 100" class="w-28 h-28 mb-[-12px]">
+                    <path class="petal flower-2-petals" d="M50 50 Q30 20 50 10 Q70 20 50 50 Q80 30 90 50 Q80 70 50 50 Q70 80 50 90 Q30 80 50 50 Q20 70 10 50 Q20 30 50 50" fill="white" stroke="#e2e8f0"/>
+                    <circle cx="50" cy="50" r="10" fill="#fde047" />
+                </svg>
+                <div class="stem" id="stem-2">
+                    <div class="water-particle bg-blue-400" style="animation-delay: 0.5s"></div>
+                    <div class="water-particle bg-blue-400" style="animation-delay: 1.5s; left: 5px"></div>
+                    <div class="water-particle bg-blue-400" style="animation-delay: 2.5s; left: 1px"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BẢNG THÔNG TIN (PHẢI) -->
+        <div class="right-frame">
+            <h2 class="text-lg font-black text-slate-800 border-b-4 border-blue-100 pb-2 uppercase tracking-wide">Thông tin</h2>
+
+            <!-- Đồng hồ -->
+            <div class="timer-box">
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Thời gian trôi qua</p>
+                <p id="timer" class="text-3xl font-mono font-bold text-blue-600">00:00</p>
+            </div>
+
+            <!-- Ô kết quả -->
+            <div id="conclusion" class="conclusion-box">
+                <p class="text-green-800 font-bold text-sm mb-1">💡 Kết quả:</p>
+                <p class="text-green-700 leading-snug font-medium text-[11px]">
+                    Nước mang theo màu di chuyển đến cánh hoa, làm cánh hoa đổi màu. Điều này chứng minh nước được vận chuyển từ rễ lên các bộ phận trên của cây.
+                </p>
+            </div>
+
+            <!-- Nút làm lại dự phòng ở bảng thông tin -->
+            <div id="reset-container" class="hidden">
+                <button onclick="location.reload()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg transition-all active:scale-95 text-sm mt-2 flex items-center justify-center gap-2">
+                    <span>🔄</span> Làm lại thí nghiệm
+                </button>
+            </div>
+
+            <div class="mt-auto"></div>
+        </div>
+    </div>
+
+    <script>
+        const btnStart = document.getElementById('btn-start');
+        const resetContainer = document.getElementById('reset-container');
+        const uiResetLeft = document.getElementById('ui-reset-left');
+        const uiStart = document.getElementById('ui-start');
+        const timerDisplay = document.getElementById('timer');
+        const conclusion = document.getElementById('conclusion');
+        
+        const f1 = document.getElementById('flower-1');
+        const f2 = document.getElementById('flower-2');
+        const stem1 = document.getElementById('stem-1');
+        const stem2 = document.getElementById('stem-2');
+        const p1 = document.querySelector('.flower-1-petals');
+        const p2 = document.querySelector('.flower-2-petals');
+
+        async function startSimulation() {
+            uiStart.style.display = 'none';
+
+            // 1. Hoa tự động di chuyển vào cốc
+            f1.style.left = '25%';
+            f1.style.bottom = '110px';
+            
+            setTimeout(() => {
+                f2.style.left = '55%';
+                f2.style.bottom = '110px';
+            }, 300);
+
+            // Chờ hoa chạm nước
+            await new Promise(r => setTimeout(r, 2500));
+
+            // 2. Nước màu chạy lên thân ngay khi chạm
+            stem1.classList.add('anim-water');
+            stem2.classList.add('anim-water');
+
+            await new Promise(r => setTimeout(r, 500));
+
+            // 3. Đồng hồ chạy đến 1:30
+            await runTimer(90);
+
+            // 4. Hoa đổi màu
+            p1.style.fill = '#fecaca'; 
+            p2.style.fill = '#bfdbfe'; 
+
+            // 5. Hiện kết quả và các nút làm lại (Không dùng backdrop-blur)
+            setTimeout(() => {
+                conclusion.classList.add('show');
+                resetContainer.classList.remove('hidden');
+                resetContainer.classList.add('fade-in');
+                
+                // Hiển thị nút làm lại ở góc khung thí nghiệm
+                uiResetLeft.classList.remove('hidden');
+                uiResetLeft.classList.add('fade-in');
+            }, 1000); 
+        }
+
+        function runTimer(target) {
+            return new Promise(resolve => {
+                let cur = 0;
+                const itv = setInterval(() => {
+                    cur += 2;
+                    const mins = Math.floor(cur / 60);
+                    const secs = cur % 60;
+                    timerDisplay.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                    
+                    if(cur >= target) {
+                        clearInterval(itv);
+                        timerDisplay.innerText = "01:30";
+                        resolve();
+                    }
+                }, 150); 
+            });
+        }
+
+        btnStart.addEventListener('click', startSimulation);
+    </script>
+</body>
+</html>
